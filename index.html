@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ant & Water Simulator</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #1a1a2e;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            color: #eee;
+            overflow-x: hidden;
+        }
+
+        /* Layout modes */
+        .app-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        .app-container.medium-mode {
+            flex-direction: row;
+            align-items: flex-start;
+            justify-content: center;
+            gap: 20px;
+        }
+
+        .app-container.large-mode {
+            flex-direction: row;
+            align-items: flex-start;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        /* Sidebar for medium and large modes */
+        .sidebar {
+            display: none;
+            flex-direction: column;
+            gap: 15px;
+            background: #16213e;
+            padding: 15px;
+            border-radius: 10px;
+            border: 2px solid #4ecdc4;
+            max-width: 280px;
+        }
+
+        .medium-mode .sidebar,
+        .large-mode .sidebar {
+            display: flex;
+        }
+
+        .large-mode .sidebar {
+            position: fixed;
+            left: 10px;
+            top: 10px;
+            bottom: 10px;
+            overflow-y: auto;
+            max-height: calc(100vh - 20px);
+        }
+
+        /* Header section */
+        .header {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .medium-mode .header,
+        .large-mode .header {
+            display: none;
+        }
+
+        .sidebar .header {
+            display: block;
+            margin-bottom: 10px;
+        }
+
+        h1 {
+            color: #4ecdc4;
+            margin-bottom: 5px;
+            text-shadow: 0 0 10px rgba(78, 205, 196, 0.5);
+            font-size: 1.5em;
+        }
+
+        .sidebar h1 {
+            font-size: 1.2em;
+        }
+
+        .subtitle {
+            color: #888;
+            font-size: 12px;
+        }
+
+        /* Main content area */
+        .main-content {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .large-mode .main-content {
+            margin-left: 300px;
+            flex: 1;
+            align-items: flex-start;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .medium-mode .top-controls,
+        .large-mode .top-controls {
+            display: none;
+        }
+
+        .sidebar .controls {
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .sidebar .button-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        button {
+            background: #16213e;
+            color: #4ecdc4;
+            border: 2px solid #4ecdc4;
+            padding: 8px 12px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: all 0.3s ease;
+            white-space: nowrap;
+        }
+
+        button:hover {
+            background: #4ecdc4;
+            color: #16213e;
+        }
+
+        button.active {
+            background: #4ecdc4;
+            color: #16213e;
+        }
+
+        .sidebar button {
+            padding: 6px 10px;
+            font-size: 11px;
+        }
+
+        /* Size mode buttons */
+        .size-buttons {
+            display: flex;
+            gap: 5px;
+            margin-left: 10px;
+            border-left: 2px solid #4ecdc4;
+            padding-left: 10px;
+        }
+
+        .size-buttons button {
+            padding: 8px 10px;
+        }
+
+        .size-buttons button.active-size {
+            background: #ff6b6b;
+            border-color: #ff6b6b;
+            color: #16213e;
+        }
+
+        /* Canvas */
+        .canvas-container {
+            position: relative;
+            border: 3px solid #4ecdc4;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 30px rgba(78, 205, 196, 0.3);
+        }
+
+        canvas {
+            display: block;
+            background: #2d2d44;
+            cursor: crosshair;
+        }
+
+        /* Stats */
+        .stats {
+            margin-top: 10px;
+            display: flex;
+            gap: 20px;
+            font-size: 12px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .sidebar .stats {
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .stat {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .stat-icon {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+        }
+
+        .ant-icon { background: #ff6b6b; }
+        .water-icon { background: #4dabf7; }
+
+        /* Sliders */
+        .slider-container {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .sidebar .slider-container {
+            flex-wrap: wrap;
+        }
+
+        .slider-container label {
+            font-size: 12px;
+            color: #aaa;
+            min-width: 80px;
+        }
+
+        input[type="range"] {
+            width: 80px;
+            accent-color: #4ecdc4;
+        }
+
+        .slider-container span {
+            font-size: 11px;
+            color: #4ecdc4;
+            min-width: 30px;
+        }
+
+        /* Color palette */
+        .color-section label {
+            font-size: 12px;
+            color: #aaa;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .color-palette {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .color-swatch {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .color-swatch:hover {
+            transform: scale(1.15);
+        }
+
+        .color-swatch.active {
+            border-color: #fff;
+            box-shadow: 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        /* Instructions */
+        .instructions {
+            margin-top: 15px;
+            background: #16213e;
+            padding: 12px 18px;
+            border-radius: 10px;
+            max-width: 800px;
+            line-height: 1.5;
+            font-size: 12px;
+        }
+
+        .medium-mode .instructions.top-instructions,
+        .large-mode .instructions.top-instructions {
+            display: none;
+        }
+
+        .sidebar .instructions {
+            margin-top: 0;
+            padding: 10px;
+        }
+
+        .instructions h3 {
+            color: #4ecdc4;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .instructions ul {
+            list-style-position: inside;
+            color: #aaa;
+        }
+
+        .instructions li {
+            margin: 4px 0;
+            font-size: 11px;
+        }
+
+        /* Section dividers */
+        .section-divider {
+            height: 1px;
+            background: #4ecdc4;
+            opacity: 0.3;
+            margin: 10px 0;
+        }
+
+        /* Sidebar section titles */
+        .section-title {
+            color: #4ecdc4;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container" id="appContainer">
+        <!-- Sidebar (visible in medium/large modes) -->
+        <div class="sidebar" id="sidebar">
+            <div class="header">
+                <h1>🐜 Ant & Water 💧</h1>
+                <p class="subtitle">Simulator</p>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <div class="section-title">View Mode</div>
+            <div class="button-group">
+                <button id="sizeSmall2" class="active-size">S</button>
+                <button id="sizeMedium2">M</button>
+                <button id="sizeLarge2">L</button>
+                <button id="zoomIn2">🔍+</button>
+                <button id="zoomOut2">🔍-</button>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <div class="section-title">Tools</div>
+            <div class="button-group">
+                <button id="drawWater2" class="active">🌊 Water</button>
+                <button id="eraseWater2">🧹 Erase</button>
+                <button id="addAnts2">🐜 Ant</button>
+            </div>
+            <div class="button-group">
+                <button id="clearWater2">Clear Water</button>
+                <button id="clearAnts2">Clear Ants</button>
+                <button id="reset2">Reset</button>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <div class="section-title">Pheromone Color</div>
+            <div class="color-palette" id="colorPalette2">
+                <div class="color-swatch active" data-color="orange" style="background: #ffb066;" title="Orange"></div>
+                <div class="color-swatch" data-color="red" style="background: #ff6b6b;" title="Red"></div>
+                <div class="color-swatch" data-color="pink" style="background: #f06595;" title="Pink"></div>
+                <div class="color-swatch" data-color="purple" style="background: #cc5de8;" title="Purple"></div>
+                <div class="color-swatch" data-color="blue" style="background: #5c7cfa;" title="Blue"></div>
+                <div class="color-swatch" data-color="cyan" style="background: #22b8cf;" title="Cyan"></div>
+                <div class="color-swatch" data-color="green" style="background: #51cf66;" title="Green"></div>
+                <div class="color-swatch" data-color="yellow" style="background: #fcc419;" title="Yellow"></div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <div class="section-title">Settings</div>
+            <div class="slider-container">
+                <label>Brush:</label>
+                <input type="range" id="brushSize2" min="1" max="50" value="2">
+                <span id="brushSizeValue2">2</span>
+            </div>
+            <div class="slider-container">
+                <label>Speed:</label>
+                <input type="range" id="antSpeed2" min="1" max="5" value="1">
+                <span id="antSpeedValue2">1</span>
+            </div>
+            <div class="slider-container">
+                <label>Fill:</label>
+                <input type="range" id="fillOpacity2" min="0" max="100" value="40">
+                <span id="fillOpacityValue2">40%</span>
+            </div>
+            <div class="slider-container">
+                <label>Trail:</label>
+                <input type="range" id="trailOpacity2" min="0" max="100" value="40">
+                <span id="trailOpacityValue2">40%</span>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <div class="stats">
+                <div class="stat">
+                    <div class="stat-icon ant-icon"></div>
+                    <span>Ants: <span id="antCount2">0</span></span>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon water-icon"></div>
+                    <span>Water: <span id="waterCoverage2">0</span>%</span>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon" style="background: #ff9f43;"></div>
+                    <span>Territories: <span id="territoryCount2">0</span></span>
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <div class="instructions">
+                <h3>How It Works</h3>
+                <ul>
+                    <li><strong>Water:</strong> Draw obstacles</li>
+                    <li><strong>Ants:</strong> Avoid water, follow edges</li>
+                    <li><strong>Trails:</strong> Form territories when looped</li>
+                </ul>
+            </div>
+        </div>
+
+        <!-- Main content -->
+        <div class="main-content">
+            <!-- Header (small mode only) -->
+            <div class="header">
+                <h1>🐜 Ant & Water Simulator 💧</h1>
+                <p class="subtitle">Watch ants navigate around water obstacles</p>
+            </div>
+
+            <!-- Top controls (small mode only) -->
+            <div class="controls top-controls">
+                <button id="drawWater" class="active">🌊 Draw Water</button>
+                <button id="eraseWater">🧹 Erase Water</button>
+                <button id="addAnts">🐜 Add Ants</button>
+                <button id="clearWater">Clear Water</button>
+                <button id="clearAnts">Clear Ants</button>
+                <button id="reset">Reset All</button>
+                <button id="zoomIn">🔍+</button>
+                <button id="zoomOut">🔍-</button>
+                <div class="size-buttons">
+                    <button id="sizeSmall" class="active-size" title="Small">S</button>
+                    <button id="sizeMedium" title="Medium">M</button>
+                    <button id="sizeLarge" title="Large">L</button>
+                </div>
+            </div>
+
+            <div class="controls top-controls">
+                <div class="color-section">
+                    <label style="color: #aaa; font-size: 12px;">Pheromone Color:</label>
+                </div>
+                <div class="color-palette" id="colorPalette">
+                    <div class="color-swatch active" data-color="orange" style="background: #ffb066;" title="Orange"></div>
+                    <div class="color-swatch" data-color="red" style="background: #ff6b6b;" title="Red"></div>
+                    <div class="color-swatch" data-color="pink" style="background: #f06595;" title="Pink"></div>
+                    <div class="color-swatch" data-color="purple" style="background: #cc5de8;" title="Purple"></div>
+                    <div class="color-swatch" data-color="blue" style="background: #5c7cfa;" title="Blue"></div>
+                    <div class="color-swatch" data-color="cyan" style="background: #22b8cf;" title="Cyan"></div>
+                    <div class="color-swatch" data-color="green" style="background: #51cf66;" title="Green"></div>
+                    <div class="color-swatch" data-color="yellow" style="background: #fcc419;" title="Yellow"></div>
+                </div>
+            </div>
+
+            <div class="controls top-controls">
+                <div class="slider-container">
+                    <label>Brush Size:</label>
+                    <input type="range" id="brushSize" min="1" max="50" value="2">
+                    <span id="brushSizeValue">2</span>
+                </div>
+                <div class="slider-container">
+                    <label>Ant Speed:</label>
+                    <input type="range" id="antSpeed" min="1" max="5" value="1">
+                    <span id="antSpeedValue">1</span>
+                </div>
+                <div class="slider-container">
+                    <label>Fill Opacity:</label>
+                    <input type="range" id="fillOpacity" min="0" max="100" value="40">
+                    <span id="fillOpacityValue">40%</span>
+                </div>
+                <div class="slider-container">
+                    <label>Trail Opacity:</label>
+                    <input type="range" id="trailOpacity" min="0" max="100" value="40">
+                    <span id="trailOpacityValue">40%</span>
+                </div>
+            </div>
+
+            <div class="canvas-container">
+                <canvas id="canvas" width="800" height="600"></canvas>
+            </div>
+
+            <div class="stats top-controls">
+                <div class="stat">
+                    <div class="stat-icon ant-icon"></div>
+                    <span>Ants: <span id="antCount">0</span></span>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon water-icon"></div>
+                    <span>Water Coverage: <span id="waterCoverage">0</span>%</span>
+                </div>
+                <div class="stat">
+                    <div class="stat-icon" style="background: #ff9f43;"></div>
+                    <span>Territories: <span id="territoryCount">0</span></span>
+                </div>
+            </div>
+
+            <div class="instructions top-instructions">
+                <h3>How It Works</h3>
+                <ul>
+                    <li><strong>Draw Water:</strong> Click and drag to paint water obstacles</li>
+                    <li><strong>Add Ants:</strong> Click to spawn ants at that location</li>
+                    <li><strong>Ant Behavior:</strong> Ants wander randomly but avoid water</li>
+                    <li><strong>Border Following:</strong> When ants hit water, they follow its edge</li>
+                    <li><strong>Pheromone Trails:</strong> Ants leave fading trails showing their paths</li>
+                    <li><strong>Territory Claiming:</strong> When pheromone trails form a closed loop, the area inside auto-fills!</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <script src="simulation.js"></script>
+</body>
+</html>
